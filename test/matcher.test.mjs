@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import {
   findOccurrences,
   formatPromptSection,
@@ -192,4 +193,47 @@ test("formats only active terms with a translation for the requested locale", ()
   );
   assert.doesNotMatch(formatPromptSection(result, "en"), /^- 黒龍 →/m);
   assert.equal(formatPromptSection(result, "fr"), "");
+});
+
+test("drops occurrences inside an entry's excludes and reports them", () => {
+  const entries = [
+    { id: "tile", aliases: ["タイル"], translations: { en: "Tile" }, excludes: ["スタイル"] },
+  ];
+
+  const only = matchGlossary("新しいスタイル", entries);
+  assert.deepEqual(only.matches, []);
+  assert.deepEqual(
+    only.excluded.map(({ term, start, end, excludedBy }) => ({ term, start, end, excludedBy })),
+    [{ term: "タイル", start: 4, end: 7, excludedBy: "スタイル" }],
+  );
+
+  const both = matchGlossary("ｽﾀｲﾙのタイル", entries);
+  assert.deepEqual(both.matches[0].occurrences.map(({ start }) => start), [5]);
+  assert.equal(both.excluded.length, 1);
+  assert.deepEqual(matchGlossary("タイル", entries).excluded, []);
+});
+
+test("applies excludes only to their own entry and before containment", () => {
+  const result = matchGlossary("黒龍討伐戦記", [
+    { id: "dragon", aliases: ["黒龍"], translations: {} },
+    { id: "hunt", aliases: ["黒龍討伐戦"], translations: {}, excludes: ["黒龍討伐戦記"] },
+  ]);
+
+  assert.deepEqual(result.matches.map(({ entry }) => entry.id), ["dragon"]);
+  assert.deepEqual(result.suppressed, []);
+  assert.deepEqual(result.excluded.map(({ entryId }) => entryId), ["hunt"]);
+});
+
+test("excludes keep Latin word boundaries and ignore empty words", () => {
+  const entries = [
+    { id: "apple", aliases: ["Apple"], translations: {}, excludes: ["apple pie", ""] },
+  ];
+
+  assert.equal(matchGlossary("Apple Pie", entries).matches.length, 0);
+  assert.equal(matchGlossary("Apple pies", entries).matches.length, 1);
+});
+
+test("can be loaded with require() from CommonJS", () => {
+  const require = createRequire(import.meta.url);
+  assert.equal(require("glossary-match").matchGlossary, matchGlossary);
 });

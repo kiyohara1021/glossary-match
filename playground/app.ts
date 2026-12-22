@@ -42,6 +42,7 @@ function parseGlossary(): Glossary {
     if (typeof candidate.id !== "string") throw new Error(`entries[${index}].id must be a string.`);
     if (!Array.isArray(candidate.aliases) || !candidate.aliases.every((term) => typeof term === "string")) throw new Error(`entries[${index}].aliases must be a string array.`);
     if (!candidate.translations || typeof candidate.translations !== "object") throw new Error(`entries[${index}].translations must be an object.`);
+    if (candidate.excludes !== undefined && (!Array.isArray(candidate.excludes) || !candidate.excludes.every((word) => typeof word === "string"))) throw new Error(`entries[${index}].excludes must be a string array.`);
   }
   return parsed as Glossary;
 }
@@ -100,7 +101,7 @@ function renderHighlightedText(result: GlossaryMatchResult): void {
 
 function renderResults(glossary: Glossary, result: GlossaryMatchResult): void {
   element<HTMLElement>("match-count").textContent = String(result.matches.length);
-  element<HTMLElement>("suppressed-count").textContent = String(result.suppressed.length);
+  element<HTMLElement>("suppressed-count").textContent = String(result.suppressed.length + result.excluded.length);
   element<HTMLElement>("conflict-count").textContent = String(result.conflicts.length);
   renderHighlightedText(result);
 
@@ -122,8 +123,9 @@ function renderResults(glossary: Glossary, result: GlossaryMatchResult): void {
   const suppressedSection = element<HTMLElement>("suppressed-section");
   const suppressedList = element<HTMLDivElement>("suppressed-list");
   suppressedList.replaceChildren();
-  suppressedSection.hidden = result.suppressed.length === 0;
+  suppressedSection.hidden = result.suppressed.length + result.excluded.length === 0;
   for (const item of result.suppressed) suppressedList.append(createCard(item.term, `contained by “${item.containedBy.term}” at ${item.start}:${item.end}`));
+  for (const item of result.excluded) suppressedList.append(createCard(item.term, `excluded inside “${item.excludedBy}” at ${item.start}:${item.end}`));
 
   const conflictSection = element<HTMLElement>("conflict-section");
   const conflictList = element<HTMLDivElement>("conflict-list");

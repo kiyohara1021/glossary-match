@@ -35,6 +35,12 @@ function isGlossary(value: unknown): value is Glossary {
     if (!Object.values(entry.translations).every((translation) => typeof translation === "string")) {
       return false;
     }
+    if (
+      entry.excludes !== undefined &&
+      !(Array.isArray(entry.excludes) && entry.excludes.every((word) => typeof word === "string"))
+    ) {
+      return false;
+    }
     return entry.context === undefined || typeof entry.context === "string";
   });
 }
@@ -94,7 +100,7 @@ async function loadGlossary(path: string): Promise<Glossary> {
   const parsed: unknown = JSON.parse(await readFile(path, "utf8"));
   if (!isGlossary(parsed)) {
     throw new Error(
-      "Glossary JSON must contain valid entries with string ids, aliases, and translations.",
+      "Glossary JSON must contain valid entries with string ids, aliases, translations, and optional excludes.",
     );
   }
   return parsed;
@@ -155,6 +161,9 @@ async function main(): Promise<void> {
         process.stdout.write(
           `Suppressed: ${item.term} (contained by ${item.containedBy.term})\n`,
         );
+      }
+      for (const item of result.excluded) {
+        process.stdout.write(`Excluded: ${item.term} (inside ${item.excludedBy})\n`);
       }
       for (const conflict of result.conflicts) {
         const entryIds = [...new Set(conflict.occurrences.map(({ entryId }) => entryId))];

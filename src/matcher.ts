@@ -1,5 +1,6 @@
 import { findOccurrences, normalizeText } from "./normalize.js";
 import type {
+  ExcludedOccurrence,
   Glossary,
   GlossaryEntry,
   GlossaryMatchResult,
@@ -42,6 +43,40 @@ function collectOccurrences(
       }));
     }),
   );
+}
+
+/**
+ * Drops occurrences that lie fully inside one of their own entry's `excludes` words. This runs
+ * before containment, so an excluded occurrence cannot suppress another entry's match.
+ */
+function applyExcludes(
+  normalizedText: string,
+  entries: GlossaryEntry[],
+  occurrences: TermOccurrence[],
+  options: MatchOptions,
+): { kept: TermOccurrence[]; excluded: ExcludedOccurrence[] } {
+  const spansByEntry = new Map<string, Array<{ word: string; start: number; end: number }>>();
+  for (const entry of entries) {
+    if (!entry.excludes?.length) continue;
+    const spans = entry.excludes.flatMap((word) =>
+      findOccurrences(normalizedText, normalizeText(word, options), options).map(
+        ([start, end]) => ({ word, start, end }),
+      ),
+    );
+    if (spans.length > 0) spansByEntry.set(entry.id, spans);
+  }
+
+  const kept: TermOccurrence[] = [];
+  const excluded: ExcludedOccurrence[] = [];
+  for (const occurrence of occurrences) {
+    const cover = spansByEntry
+      .get(occurrence.entryId)
+      ?.find(({ start, end }) => start <= occurrence.start && occurrence.end <= end);
+    if (cover) excluded.push({ ...occurrence, excludedBy: cover.word });
+    else kept.push(occurrence);
+  }
+
+  return { kept, excluded };
 }
 
 function suppressContained(occurrences: TermOccurrence[]): {
@@ -129,12 +164,14 @@ export function matchGlossary(
   const entries = Array.isArray(glossary) ? glossary : glossary.entries;
   const normalizedText = normalizeText(text, options);
   const occurrences = collectOccurrences(normalizedText, entries, options);
-  const { active, suppressed } = suppressContained(occurrences);
+  const { kept, excluded } = applyExcludes(normalizedText, entries, occurrences, options);
+  const { active, suppressed } = suppressContained(kept);
 
   return {
     normalizedText,
     matches: groupMatches(entries, active),
     suppressed,
+    excluded,
     conflicts: findConflicts(active),
   };
 }

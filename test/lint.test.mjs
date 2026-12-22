@@ -78,3 +78,13 @@ test("does not report a translation that repeats the entry's own alias", () => {
 
   assert.deepEqual(issues, []);
 });
+
+test("warns when an exclude contains none of the entry's terms", () => {
+  const issues = lintGlossary([
+    { id: "tile", aliases: ["タイル"], translations: { ko: "타일" }, excludes: ["スタイル", "스타일", "スキル"] },
+  ]);
+
+  assert.deepEqual(issues.map(({ severity, code, terms }) => ({ severity, code, terms })), [
+    { severity: "warning", code: "ineffective-exclude", terms: ["スキル"] },
+  ]);
+});

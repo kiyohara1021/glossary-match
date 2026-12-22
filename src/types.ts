@@ -5,6 +5,11 @@ export interface GlossaryEntry {
   aliases: string[];
   translations: Record<string, string>;
   context?: string;
+  /**
+   * Longer words that merely contain one of this entry's terms, e.g. "スタイル" (style) for
+   * "タイル" (tile). An occurrence fully inside one of them is not a match for this entry.
+   */
+  excludes?: string[];
 }
 
 export interface Glossary {
@@ -37,6 +42,11 @@ export interface SuppressedOccurrence extends TermOccurrence {
   containedBy: TermOccurrence;
 }
 
+export interface ExcludedOccurrence extends TermOccurrence {
+  /** The entry's `excludes` word that covers this occurrence. */
+  excludedBy: string;
+}
+
 export interface MatchedEntry {
   entry: GlossaryEntry;
   occurrences: TermOccurrence[];
@@ -58,6 +68,8 @@ export interface GlossaryMatchResult {
   normalizedText: string;
   matches: MatchedEntry[];
   suppressed: SuppressedOccurrence[];
+  /** Occurrences dropped by an entry's `excludes`. */
+  excluded: ExcludedOccurrence[];
   conflicts: MatchConflict[];
 }
 
@@ -71,7 +83,8 @@ export interface LintIssue {
     | "empty-alias"
     | "missing-alias"
     | "duplicate-alias"
-    | "nested-alias";
+    | "nested-alias"
+    | "ineffective-exclude";
   message: string;
   entryIds: string[];
   terms?: string[];
