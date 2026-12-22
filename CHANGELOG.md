@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+### Added
+
+- `excludes` on a glossary entry lists longer words that merely contain one of its terms, such as `スタイル` (style) for `タイル` (tile). Occurrences inside them no longer match, and are reported in the new `excluded` array of the result and by the CLI and playground.
+- `lintGlossary` warns with `ineffective-exclude` when an exclude contains none of the entry's terms.
+
+### Fixed
+
+- CommonJS projects can load the package with `require("glossary-match")` on Node.js 22.12 or later. It previously failed with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
+
 ## [0.3.0] - 2026-11-25
 
 ### Added
@@ -38,7 +49,8 @@ All notable changes to this project are documented in this file. The format foll
 - Glossary linting for duplicate IDs, duplicate aliases, and nested aliases.
 - Prompt formatting for a target locale, and the `glossary-match` CLI.
 
-[Unreleased]: https://github.com/kiyohara1021/glossary-match/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/kiyohara1021/glossary-match/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/kiyohara1021/glossary-match/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kiyohara1021/glossary-match/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kiyohara1021/glossary-match/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kiyohara1021/glossary-match/releases/tag/v0.1.0

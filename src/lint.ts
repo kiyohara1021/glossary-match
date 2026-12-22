@@ -1,4 +1,4 @@
-import { normalizeText } from "./normalize.js";
+import { findOccurrences, normalizeText } from "./normalize.js";
 import type { Glossary, GlossaryEntry, LintIssue, MatchOptions } from "./types.js";
 
 interface AliasOwner {
@@ -63,13 +63,25 @@ export function lintGlossary(
       }
     }
 
-    if (!includeTranslations) continue;
-    for (const [locale, term] of Object.entries(entry.translations)) {
+    const translations = includeTranslations ? Object.entries(entry.translations) : [];
+    for (const [locale, term] of translations) {
       const normalized = normalizeText(term, options);
       // A translation that repeats one of the entry's own terms is matched once, like in matchGlossary.
       if (normalized.trim().length === 0 || seen.has(normalized)) continue;
       owners.push({ entry, term, normalized, locale });
       seen.add(normalized);
+    }
+
+    for (const word of entry.excludes ?? []) {
+      const normalized = normalizeText(word, options);
+      if ([...seen].some((term) => findOccurrences(normalized, term, options).length > 0)) continue;
+      issues.push({
+        severity: "warning",
+        code: "ineffective-exclude",
+        message: `Exclude "${word}" of entry "${entry.id}" does not contain any of the entry's terms, so it has no effect.`,
+        entryIds: [entry.id],
+        terms: [word],
+      });
     }
   }
 

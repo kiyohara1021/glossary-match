@@ -30,7 +30,8 @@ This avoids contradictory prompt instructions while keeping the result fast, exp
 - Longest-occurrence preference with per-occurrence containment
 - The short term survives when it also appears elsewhere on its own
 - NFKC normalization and case-insensitive matching by default
-- Conflict and suppression explanations
+- Per-entry `excludes` for longer words that merely contain a term
+- Conflict, suppression, and exclusion explanations
 - Glossary linting for duplicate IDs, duplicate aliases, and nested aliases
 - Zero runtime dependencies
 - TypeScript API and CLI
@@ -116,6 +117,23 @@ console.log(formatPromptSection(result, "en"));
 
 The `start` and `end` fields are UTF-16 offsets into `result.normalizedText`. They intentionally refer to the normalized string because NFKC may change the original string length.
 
+The package is ESM. From CommonJS, `require("glossary-match")` works on Node.js 22.12 or later; use `await import("glossary-match")` on earlier 22.x releases.
+
+### Excluding words that contain a term
+
+CJK terms match as substrings, so `タイル` (tile) also occurs in `スタイル` (style). List such words in `excludes`:
+
+```json
+{
+  "id": "tile",
+  "aliases": ["タイル"],
+  "translations": { "en": "Tile" },
+  "excludes": ["スタイル"]
+}
+```
+
+`スタイル` alone no longer matches, while `タイル` elsewhere in the same text still does. Dropped occurrences are listed in `result.excluded`. Excludes apply only to their own entry and follow the same normalization and boundary rules as terms.
+
 ### Matching options
 
 ```ts
@@ -135,8 +153,9 @@ matchGlossary(text, glossary, {
 2. Aliases and translation labels are candidates by default. Duplicate normalized candidates within one entry are processed once.
 3. CJK, Arabic, and other non-Latin terms are found as literal substrings; glossary content is never interpreted as a regular expression.
 4. A Latin or numeric edge must not touch another Unicode Latin or numeric character in `auto` boundary mode.
-5. A short occurrence fully contained by a longer occurrence is suppressed. The same short term at another position remains active.
-6. Active occurrences from different entries that share the same span (`kind: "same-span"`) or partly overlap (`kind: "overlap"`, such as `AB` and `BC` in `ABC`) are reported in `conflicts`; neither entry is chosen automatically. An overlap conflict spans every occurrence involved.
+5. An occurrence fully inside one of its own entry's `excludes` words is dropped before the remaining rules apply.
+6. A short occurrence fully contained by a longer occurrence is suppressed. The same short term at another position remains active.
+7. Active occurrences from different entries that share the same span (`kind: "same-span"`) or partly overlap (`kind: "overlap"`, such as `AB` and `BC` in `ABC`) are reported in `conflicts`; neither entry is chosen automatically. An overlap conflict spans every occurrence involved.
 
 All matching is literal and deterministic. `findOccurrences` expects text and terms that have already been normalized, which makes it useful when callers cache normalized glossary terms.
 
@@ -147,6 +166,8 @@ glossary-match lint --glossary examples/glossary.json
 ```
 
 Nested aliases are warnings, not errors. They may be intentional; the warning makes the runtime preference visible to glossary maintainers.
+
+An exclude that contains none of its entry's terms is reported as `ineffective-exclude`.
 
 Translation labels are checked the same way, because matching treats them as aliases by default. Pass `{ includeTranslations: false }` to `lintGlossary` when you match with that option. A translation that repeats one of the entry's own aliases is not reported.
 

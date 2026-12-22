@@ -140,3 +140,18 @@ test("labels overlap conflicts in the text output", async () => {
   assert.equal(result.exitCode, 0);
   assert.match(result.stdout, /Conflict \(overlap\): \[0, 5\) matches dragon-hunt, battle/);
 });
+
+test("CLI reports excluded occurrences and rejects invalid excludes", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "glossary-match-test-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const path = join(directory, "glossary.json");
+  const entry = { id: "tile", aliases: ["タイル"], translations: { en: "Tile" } };
+
+  await writeFile(path, JSON.stringify({ entries: [{ ...entry, excludes: ["スタイル"] }] }));
+  const matched = await runCli(["match", "--glossary", path, "--text", "スタイル"]);
+  assert.equal(matched.exitCode, 0);
+  assert.match(matched.stdout, /No glossary terms matched\.\nExcluded: タイル \(inside スタイル\)/);
+
+  await writeFile(path, JSON.stringify({ entries: [{ ...entry, excludes: "スタイル" }] }));
+  assert.equal((await runCli(["lint", "--glossary", path])).exitCode, 2);
+});
