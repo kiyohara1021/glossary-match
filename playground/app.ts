@@ -43,6 +43,7 @@ function parseGlossary(): Glossary {
     if (!Array.isArray(candidate.aliases) || !candidate.aliases.every((term) => typeof term === "string")) throw new Error(`entries[${index}].aliases must be a string array.`);
     if (!candidate.translations || typeof candidate.translations !== "object") throw new Error(`entries[${index}].translations must be an object.`);
     if (candidate.excludes !== undefined && (!Array.isArray(candidate.excludes) || !candidate.excludes.every((word) => typeof word === "string"))) throw new Error(`entries[${index}].excludes must be a string array.`);
+    if (candidate.priority !== undefined && !Number.isFinite(candidate.priority)) throw new Error(`entries[${index}].priority must be a number.`);
   }
   return parsed as Glossary;
 }
@@ -124,7 +125,7 @@ function renderResults(glossary: Glossary, result: GlossaryMatchResult): void {
   const suppressedList = element<HTMLDivElement>("suppressed-list");
   suppressedList.replaceChildren();
   suppressedSection.hidden = result.suppressed.length + result.excluded.length === 0;
-  for (const item of result.suppressed) suppressedList.append(createCard(item.term, `contained by “${item.containedBy.term}” at ${item.start}:${item.end}`));
+  for (const item of result.suppressed) suppressedList.append(createCard(item.term, item.reason === "lower-priority" ? `${item.entryId}: lower priority than ${item.containedBy.entryId} at ${item.start}:${item.end}` : `contained by “${item.containedBy.term}” at ${item.start}:${item.end}`));
   for (const item of result.excluded) suppressedList.append(createCard(item.term, `excluded inside “${item.excludedBy}” at ${item.start}:${item.end}`));
 
   const conflictSection = element<HTMLElement>("conflict-section");

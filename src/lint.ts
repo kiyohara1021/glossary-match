@@ -105,7 +105,11 @@ export function lintGlossary(
 
   for (const group of byAlias.values()) {
     const entryIds = [...new Set(group.map(({ entry }) => entry.id))];
-    if (entryIds.length > 1) {
+    const priorities = group.map(({ entry }) => entry.priority ?? 0);
+    const highest = Math.max(...priorities);
+    // Matching picks the single highest-priority entry, so a duplicate with one is intentional.
+    const resolved = priorities.filter((priority) => priority === highest).length === 1;
+    if (entryIds.length > 1 && !resolved) {
       issues.push({
         severity: "warning",
         code: "duplicate-alias",

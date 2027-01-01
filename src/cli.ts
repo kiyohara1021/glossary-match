@@ -41,6 +41,7 @@ function isGlossary(value: unknown): value is Glossary {
     ) {
       return false;
     }
+    if (entry.priority !== undefined && !Number.isFinite(entry.priority)) return false;
     return entry.context === undefined || typeof entry.context === "string";
   });
 }
@@ -100,7 +101,7 @@ async function loadGlossary(path: string): Promise<Glossary> {
   const parsed: unknown = JSON.parse(await readFile(path, "utf8"));
   if (!isGlossary(parsed)) {
     throw new Error(
-      "Glossary JSON must contain valid entries with string ids, aliases, translations, and optional excludes.",
+      "Glossary JSON must contain valid entries with string ids, aliases, translations, and optional excludes and priority.",
     );
   }
   return parsed;
@@ -159,7 +160,9 @@ async function main(): Promise<void> {
       );
       for (const item of result.suppressed) {
         process.stdout.write(
-          `Suppressed: ${item.term} (contained by ${item.containedBy.term})\n`,
+          item.reason === "lower-priority"
+            ? `Suppressed: ${item.term} [${item.entryId}] (lower priority than ${item.containedBy.entryId})\n`
+            : `Suppressed: ${item.term} (contained by ${item.containedBy.term})\n`,
         );
       }
       for (const item of result.excluded) {

@@ -31,6 +31,7 @@ This avoids contradictory prompt instructions while keeping the result fast, exp
 - The short term survives when it also appears elsewhere on its own
 - NFKC normalization and case-insensitive matching by default
 - Per-entry `excludes` for longer words that merely contain a term
+- Per-entry `priority` for entries that share a term
 - Conflict, suppression, and exclusion explanations
 - Glossary linting for duplicate IDs, duplicate aliases, and nested aliases
 - Zero runtime dependencies
@@ -134,6 +135,21 @@ CJK terms match as substrings, so `タイル` (tile) also occurs in `スタイ�
 
 `スタイル` alone no longer matches, while `タイル` elsewhere in the same text still does. Dropped occurrences are listed in `result.excluded`. Excludes apply only to their own entry and follow the same normalization and boundary rules as terms.
 
+### Choosing between entries that share a term
+
+When several entries match exactly the same span, set `priority` on the one to keep. The default is `0`:
+
+```json
+{
+  "entries": [
+    { "id": "officer", "aliases": ["幹部"], "translations": { "en": "Officer" }, "priority": 10 },
+    { "id": "executive", "aliases": ["幹部"], "translations": { "en": "Executive" } }
+  ]
+}
+```
+
+`幹部` now matches only `officer`; `executive` is listed in `result.suppressed` with `reason: "lower-priority"`, and its `containedBy` is the occurrence kept instead. If several entries tie for the highest priority, all of them stay and are reported in `conflicts`. Priority never lets a short term beat a longer one, and it does not apply to partial overlaps.
+
 ### Matching options
 
 ```ts
@@ -155,7 +171,8 @@ matchGlossary(text, glossary, {
 4. A Latin or numeric edge must not touch another Unicode Latin or numeric character in `auto` boundary mode.
 5. An occurrence fully inside one of its own entry's `excludes` words is dropped before the remaining rules apply.
 6. A short occurrence fully contained by a longer occurrence is suppressed. The same short term at another position remains active.
-7. Active occurrences from different entries that share the same span (`kind: "same-span"`) or partly overlap (`kind: "overlap"`, such as `AB` and `BC` in `ABC`) are reported in `conflicts`; neither entry is chosen automatically. An overlap conflict spans every occurrence involved.
+7. Where several entries match exactly the same span, the single entry with the highest `priority` is kept and the others are suppressed.
+8. Active occurrences from different entries that share the same span (`kind: "same-span"`) or partly overlap (`kind: "overlap"`, such as `AB` and `BC` in `ABC`) are reported in `conflicts`; neither entry is chosen automatically. Same-span conflicts remain only when the highest priority is tied. An overlap conflict spans every occurrence involved.
 
 All matching is literal and deterministic. `findOccurrences` expects text and terms that have already been normalized, which makes it useful when callers cache normalized glossary terms.
 
@@ -166,6 +183,8 @@ glossary-match lint --glossary examples/glossary.json
 ```
 
 Nested aliases are warnings, not errors. They may be intentional; the warning makes the runtime preference visible to glossary maintainers.
+
+Aliases shared by several entries are reported as `duplicate-alias` unless `priority` leaves a single winner.
 
 An exclude that contains none of its entry's terms is reported as `ineffective-exclude`.
 
@@ -181,7 +200,7 @@ Semantic paraphrases remain the translation model's responsibility. If the gloss
 
 - It does not translate text or connect to OpenAI, DeepL, or another external service.
 - It does not tokenize text, perform morphological analysis, or infer synonyms.
-- It does not resolve semantic ambiguity or choose a winner when glossary entries conflict.
+- It does not resolve semantic ambiguity. When entries conflict, it chooses a winner only from the `priority` values written in the glossary, never from context.
 - It does not read YAML or CSV glossaries; the CLI accepts JSON.
 - It does not send text or glossary data over the network and requires no API key.
 

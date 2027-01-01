@@ -111,6 +111,50 @@ function suppressContained(occurrences: TermOccurrence[]): {
   return { active, suppressed };
 }
 
+/**
+ * Keeps the highest-priority entry where several entries match exactly the same span. A tie for
+ * the highest priority is left alone, so findConflicts still reports every entry. This looks at
+ * spans directly because a partly overlapping neighbour would merge them into one wider conflict.
+ */
+function resolvePriorities(
+  entries: GlossaryEntry[],
+  occurrences: TermOccurrence[],
+): { active: TermOccurrence[]; suppressed: SuppressedOccurrence[] } {
+  const priorities = new Map(entries.map((entry) => [entry.id, entry.priority ?? 0]));
+  const priorityOf = ({ entryId }: TermOccurrence): number => priorities.get(entryId) ?? 0;
+
+  const bySpan = new Map<string, TermOccurrence[]>();
+  for (const occurrence of occurrences) {
+    const span = `${occurrence.start}:${occurrence.end}`;
+    const current = bySpan.get(span) ?? [];
+    current.push(occurrence);
+    bySpan.set(span, current);
+  }
+
+  const winners = new Map<TermOccurrence, TermOccurrence>();
+  for (const group of bySpan.values()) {
+    const highest = Math.max(...group.map(priorityOf));
+    const [winner, ...ties] = group.filter((occurrence) => priorityOf(occurrence) === highest);
+    if (!winner || ties.length > 0) continue;
+    for (const occurrence of group) {
+      if (occurrence !== winner) winners.set(occurrence, winner);
+    }
+  }
+
+  const active: TermOccurrence[] = [];
+  const suppressed: SuppressedOccurrence[] = [];
+  for (const occurrence of occurrences) {
+    const winner = winners.get(occurrence);
+    if (winner) {
+      suppressed.push({ ...occurrence, reason: "lower-priority", containedBy: winner });
+    } else {
+      active.push(occurrence);
+    }
+  }
+
+  return { active, suppressed };
+}
+
 function groupMatches(entries: GlossaryEntry[], occurrences: TermOccurrence[]): MatchedEntry[] {
   const byEntry = new Map<string, TermOccurrence[]>();
   for (const occurrence of occurrences) {
@@ -165,12 +209,13 @@ export function matchGlossary(
   const normalizedText = normalizeText(text, options);
   const occurrences = collectOccurrences(normalizedText, entries, options);
   const { kept, excluded } = applyExcludes(normalizedText, entries, occurrences, options);
-  const { active, suppressed } = suppressContained(kept);
+  const longest = suppressContained(kept);
+  const { active, suppressed } = resolvePriorities(entries, longest.active);
 
   return {
     normalizedText,
     matches: groupMatches(entries, active),
-    suppressed,
+    suppressed: [...longest.suppressed, ...suppressed],
     excluded,
     conflicts: findConflicts(active),
   };

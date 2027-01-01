@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- `priority` on a glossary entry decides between entries that match exactly the same span. The single highest-priority entry is kept; ties are still reported in `conflicts`, and longer terms still win first ([#28](https://github.com/kiyohara1021/glossary-match/issues/28)).
+- `suppressed` can now contain occurrences with `reason: "lower-priority"`, whose `containedBy` is the occurrence kept instead. This only happens when a glossary uses `priority`.
+
+### Changed
+
+- `lintGlossary` no longer reports `duplicate-alias` when `priority` leaves a single winner.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added

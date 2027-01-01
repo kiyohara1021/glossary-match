@@ -237,3 +237,62 @@ test("can be loaded with require() from CommonJS", () => {
   const require = createRequire(import.meta.url);
   assert.equal(require("glossary-match").matchGlossary, matchGlossary);
 });
+
+test("keeps the single highest-priority entry of a shared span", () => {
+  const entries = [
+    { id: "executive", aliases: ["幹部"], translations: { en: "Executive" } },
+    { id: "officer", aliases: ["幹部"], translations: { en: "Officer" }, priority: 10 },
+  ];
+  const result = matchGlossary("幹部になった", entries);
+
+  assert.deepEqual(result.matches.map(({ entry }) => entry.id), ["officer"]);
+  assert.deepEqual(result.conflicts, []);
+  assert.deepEqual(
+    result.suppressed.map(({ entryId, reason, containedBy }) => [entryId, reason, containedBy.entryId]),
+    [["executive", "lower-priority", "officer"]],
+  );
+  assert.equal(formatPromptSection(result, "en"), "Terms:\n- 幹部 → Officer\n");
+
+  const negative = matchGlossary("幹部", [{ ...entries[0], priority: -1 }, { ...entries[1], priority: 0 }]);
+  assert.deepEqual(negative.matches.map(({ entry }) => entry.id), ["officer"]);
+});
+
+test("keeps and reports every entry when the highest priority is tied", () => {
+  const result = matchGlossary("幹部", [
+    { id: "a", aliases: ["幹部"], translations: {}, priority: 10 },
+    { id: "b", aliases: ["幹部"], translations: {}, priority: 10 },
+    { id: "c", aliases: ["幹部"], translations: {} },
+  ]);
+
+  assert.deepEqual(result.matches.map(({ entry }) => entry.id), ["a", "b", "c"]);
+  assert.deepEqual(result.suppressed, []);
+  assert.deepEqual(result.conflicts.map(({ kind }) => kind), ["same-span"]);
+});
+
+test("applies priority when another term partly overlaps the shared span", () => {
+  const result = matchGlossary("幹部会議", [
+    { id: "other", aliases: ["幹部会"], translations: {} },
+    { id: "preferred", aliases: ["幹部会"], translations: {}, priority: 10 },
+    { id: "meeting", aliases: ["会議"], translations: {}, priority: 99 },
+  ]);
+
+  assert.deepEqual(result.matches.map(({ entry }) => entry.id), ["preferred", "meeting"]);
+  assert.deepEqual(result.suppressed.map(({ entryId }) => entryId), ["other"]);
+  assert.deepEqual(
+    result.conflicts.map(({ kind, occurrences }) => [kind, occurrences.map(({ entryId }) => entryId)]),
+    [["overlap", ["preferred", "meeting"]]],
+  );
+});
+
+test("priority does not let a short term beat a longer one", () => {
+  const result = matchGlossary("黒龍討伐戦の黒龍", [
+    { id: "dragon", aliases: ["黒龍"], translations: {}, priority: 10 },
+    { id: "hunt", aliases: ["黒龍討伐戦"], translations: {} },
+  ]);
+
+  assert.deepEqual(result.matches.map(({ entry }) => entry.id), ["dragon", "hunt"]);
+  assert.deepEqual(
+    result.suppressed.map(({ start, reason }) => [start, reason]),
+    [[0, "contained-by-longer-term"]],
+  );
+});
