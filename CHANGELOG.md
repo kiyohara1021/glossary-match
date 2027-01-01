@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-02
+
 ### Added
 
 - `priority` on a glossary entry decides between entries that match exactly the same span. The single highest-priority entry is kept; ties are still reported in `conflicts`, and longer terms still win first ([#28](https://github.com/kiyohara1021/glossary-match/issues/28)).
@@ -58,7 +60,8 @@ All notable changes to this project are documented in this file. The format foll
 - Glossary linting for duplicate IDs, duplicate aliases, and nested aliases.
 - Prompt formatting for a target locale, and the `glossary-match` CLI.
 
-[Unreleased]: https://github.com/kiyohara1021/glossary-match/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/kiyohara1021/glossary-match/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/kiyohara1021/glossary-match/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/kiyohara1021/glossary-match/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kiyohara1021/glossary-match/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kiyohara1021/glossary-match/compare/v0.1.0...v0.2.0
