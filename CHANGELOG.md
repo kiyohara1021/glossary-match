@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.5.1] - 2027-01-02
+
+Documentation only; the library and CLI are unchanged.
+
+### Fixed
+
+- The English README's quick start uses a glossary file you create, instead of one that is not in the npm package, and its sample output matches that glossary.
+
+### Changed
+
+- Clearer wording in the English README, and more natural Japanese in the Japanese README and the playground.
+
 ## [0.5.0] - 2027-01-02
 
 ### Added
@@ -60,7 +72,8 @@ All notable changes to this project are documented in this file. The format foll
 - Glossary linting for duplicate IDs, duplicate aliases, and nested aliases.
 - Prompt formatting for a target locale, and the `glossary-match` CLI.
 
-[Unreleased]: https://github.com/kiyohara1021/glossary-match/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/kiyohara1021/glossary-match/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/kiyohara1021/glossary-match/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/kiyohara1021/glossary-match/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/kiyohara1021/glossary-match/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kiyohara1021/glossary-match/compare/v0.2.0...v0.3.0
