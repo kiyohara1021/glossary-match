@@ -15,10 +15,10 @@ Deterministic, CJK-friendly glossary matching for translation pipelines and LLM 
 ```text
 Input: 黒龍討伐戦が始まる
 
-Before: 黒龍 → Black Dragon
-        黒龍討伐戦 → Black Dragon Hunt
+Plain substring search: 黒龍       → Black Dragon
+                        黒龍討伐戦 → Black Dragon Hunt
 
-After:  黒龍討伐戦 → Black Dragon Hunt
+glossary-match:         黒龍討伐戦 → Black Dragon Hunt
 ```
 
 This avoids contradictory prompt instructions while keeping the result fast, explainable, and independent of any translation provider.
@@ -27,8 +27,8 @@ This avoids contradictory prompt instructions while keeping the result fast, exp
 
 - CJK-friendly substring matching without morphological dictionaries
 - Automatic Latin and numeric word boundaries (`TAC` does not match `attack`)
-- Longest-occurrence preference with per-occurrence containment
-- The short term survives when it also appears elsewhere on its own
+- Longer terms win: a short term fully inside a longer matched term is dropped
+- A short term is still matched where it appears on its own
 - NFKC normalization and case-insensitive matching by default
 - Per-entry `excludes` for longer words that merely contain a term
 - Per-entry `priority` for entries that share a term
@@ -44,6 +44,8 @@ This avoids contradictory prompt instructions while keeping the result fast, exp
 npm install glossary-match
 ```
 
+Node.js 22 or newer is required.
+
 Or run the CLI directly from a checkout:
 
 ```bash
@@ -54,7 +56,7 @@ node dist/cli.js --help
 
 ## 30-second quick start
 
-Create a glossary:
+Save this glossary as `glossary.json`:
 
 ```json
 {
@@ -68,7 +70,7 @@ Create a glossary:
       "id": "black-dragon-hunt",
       "aliases": ["黒龍討伐戦", "Black Dragon Hunt"],
       "translations": { "en": "Black Dragon Hunt", "ja": "黒龍討伐戦" },
-      "context": "A limited-time game event."
+      "context": "A limited-time game event, not a generic dragon hunt."
     }
   ]
 }
@@ -77,8 +79,8 @@ Create a glossary:
 Match text and print an LLM-ready prompt section:
 
 ```bash
-glossary-match match \
-  --glossary examples/glossary.json \
+npx glossary-match match \
+  --glossary glossary.json \
   --text "黒龍討伐戦が始まる" \
   --locale en
 ```
@@ -95,7 +97,7 @@ Use `--json` for structured matches, suppressions, conflicts, and normalized off
 Lint the same glossary with:
 
 ```bash
-glossary-match lint --glossary examples/glossary.json
+npx glossary-match lint --glossary glossary.json
 ```
 
 Lint errors produce exit code `1`; warnings alone produce `0`. Invalid CLI usage produces `2`.
@@ -179,7 +181,7 @@ All matching is literal and deterministic. `findOccurrences` expects text and te
 ## Lint a glossary
 
 ```bash
-glossary-match lint --glossary examples/glossary.json
+npx glossary-match lint --glossary glossary.json
 ```
 
 Nested aliases are warnings, not errors. They may be intentional; the warning makes the runtime preference visible to glossary maintainers.
