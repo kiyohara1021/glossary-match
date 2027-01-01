@@ -88,3 +88,18 @@ test("warns when an exclude contains none of the entry's terms", () => {
     { severity: "warning", code: "ineffective-exclude", terms: ["スキル"] },
   ]);
 });
+
+test("reports duplicate aliases only when priority does not pick a single winner", () => {
+  const entries = (...priorities) => priorities.map((priority, index) => ({
+    id: `entry-${index}`,
+    aliases: ["幹部"],
+    translations: {},
+    ...(priority === undefined ? {} : { priority }),
+  }));
+  const codes = (...priorities) => lintGlossary(entries(...priorities)).map(({ code }) => code);
+
+  assert.deepEqual(codes(undefined, 10), []);
+  assert.deepEqual(codes(undefined, undefined), ["duplicate-alias"]);
+  assert.deepEqual(codes(undefined, 0), ["duplicate-alias"]);
+  assert.deepEqual(codes(10, 10, undefined), ["duplicate-alias"]);
+});

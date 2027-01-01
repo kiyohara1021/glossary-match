@@ -155,3 +155,28 @@ test("CLI reports excluded occurrences and rejects invalid excludes", async (t) 
   await writeFile(path, JSON.stringify({ entries: [{ ...entry, excludes: "スタイル" }] }));
   assert.equal((await runCli(["lint", "--glossary", path])).exitCode, 2);
 });
+
+test("CLI reports lower-priority occurrences and rejects a non-numeric priority", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "glossary-match-test-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const path = join(directory, "glossary.json");
+  const write = (priority) => writeFile(path, JSON.stringify({
+    entries: [
+      { id: "executive", aliases: ["幹部"], translations: { en: "Executive" } },
+      { id: "officer", aliases: ["幹部"], translations: { en: "Officer" }, priority },
+    ],
+  }));
+
+  await write(10);
+  const matched = await runCli(["match", "--glossary", path, "--text", "幹部"]);
+  assert.equal(matched.exitCode, 0);
+  assert.equal(
+    matched.stdout,
+    "Terms:\n- 幹部 → Officer\nSuppressed: 幹部 [executive] (lower priority than officer)\n",
+  );
+
+  await write("10");
+  const rejected = await runCli(["match", "--glossary", path, "--text", "幹部"]);
+  assert.equal(rejected.exitCode, 2);
+  assert.match(rejected.stderr, /priority/);
+});

@@ -10,6 +10,11 @@ export interface GlossaryEntry {
    * "タイル" (tile). An occurrence fully inside one of them is not a match for this entry.
    */
   excludes?: string[];
+  /**
+   * Decides between entries that match exactly the same span: the entry with the highest priority
+   * is kept when no other entry ties with it. Defaults to 0. It never beats a longer term.
+   */
+  priority?: number;
 }
 
 export interface Glossary {
@@ -38,7 +43,12 @@ export interface TermOccurrence {
 }
 
 export interface SuppressedOccurrence extends TermOccurrence {
-  reason: "contained-by-longer-term";
+  /**
+   * `contained-by-longer-term`: a longer term covers this occurrence.
+   * `lower-priority`: an entry with a higher `priority` matches the same span.
+   */
+  reason: "contained-by-longer-term" | "lower-priority";
+  /** The occurrence kept instead. For `lower-priority` it has the same span. */
   containedBy: TermOccurrence;
 }
 
