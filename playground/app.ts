@@ -112,7 +112,7 @@ function renderResults(glossary: Glossary, result: GlossaryMatchResult): void {
   if (result.matches.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = "一致する用語はありません";
+    empty.textContent = "一致する用語はありませんでした";
     matchList.append(empty);
   } else {
     for (const { entry, occurrences } of result.matches) {

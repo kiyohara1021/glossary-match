@@ -26,15 +26,14 @@
       <section class="hero" aria-labelledby="page-title">
         <div>
           <div class="eyebrow"><span></span> Browser playground</div>
-          <h1 id="page-title">用語の重なりを、<br /><em>説明できる一致</em>へ。</h1>
+          <h1 id="page-title">重なる用語も、<br /><em>理由までわかる</em>。</h1>
           <p>
-            CJKに強い決定論的な用語照合を、その場で試せます。長い用語を優先し、
-            除外と競合の理由まで確認できます。
+            文章に含まれる用語集の用語を、その場で照合できます。重なった用語は長いほうを優先し、除外した理由や競合も確認できます。
           </p>
         </div>
         <aside class="privacy-note">
           <strong><span aria-hidden="true">●</span> Local only</strong>
-          <p>入力内容はブラウザ内だけで処理されます。APIキーもアップロードも不要です。</p>
+          <p>入力内容はブラウザの中だけで処理され、外部には送信されません。APIキーも不要です。</p>
         </aside>
       </section>
 
@@ -42,14 +41,14 @@
         <div class="panel input-panel">
           <div class="panel-heading">
             <div><span class="step">01</span><h2>Input</h2></div>
-            <button id="load-sample" class="text-button" type="button">サンプルを復元</button>
+            <button id="load-sample" class="text-button" type="button">サンプルに戻す</button>
           </div>
 
           <label for="source-text">照合するテキスト</label>
           <textarea id="source-text" rows="4" spellcheck="false"></textarea>
 
           <div class="label-row">
-            <label for="glossary-json">用語集 JSON</label>
+            <label for="glossary-json">用語集（JSON）</label>
             <span id="json-status" class="status-pill">Valid JSON</span>
           </div>
           <textarea id="glossary-json" class="code-input" rows="18" spellcheck="false"></textarea>
@@ -76,7 +75,7 @@
           </details>
 
           <button id="run-match" class="primary-button" type="button">
-            <span>用語を照合</span><span aria-hidden="true">→</span>
+            <span>用語を照合する</span><span aria-hidden="true">→</span>
           </button>
         </div>
 
